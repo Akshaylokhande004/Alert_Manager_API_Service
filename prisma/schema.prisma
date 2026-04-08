@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id         Int         @id @default(autoincrement())
+  name       String
+  warehouses Warehouse[]
+}
+
+model Warehouse {
+  id        Int        @id @default(autoincrement())
+  name      String
+  location  String?
+  companyId Int
+  company   Company    @relation(fields: [companyId], references: [id])
+
+  inventory Inventory[]
+}
+
+model Product {
+  id           Int       @id @default(autoincrement())
+  name         String
+  sku          String    @unique
+  price        Float
+  product_type String    @default("SIMPLE")
+
+  inventory        Inventory[]
+  supplierProducts SupplierProduct[]
+}
+
+model Inventory {
+  id          Int       @id @default(autoincrement())
+  productId   Int
+  warehouseId Int
+  quantity    Int
+
+  product   Product   @relation(fields: [productId], references: [id])
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+
+  @@unique([productId, warehouseId])
+}
+
+model InventoryLog {
+  id          Int      @id @default(autoincrement())
+  productId   Int
+  warehouseId Int
+  changeType  String
+  quantity    Int
+  createdAt   DateTime @default(now())
+}
+
+model Supplier {
+  id            Int               @id @default(autoincrement())
+  name          String
+  contactEmail  String?
+
+  products SupplierProduct[]
+}
+
+model SupplierProduct {
+  id          Int      @id @default(autoincrement())
+  supplierId  Int
+  productId   Int
+  price       Float
+  supplierSku String?
+
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+  product  Product  @relation(fields: [productId], references: [id])
+}
+
+model ProductBundle {
+  id                 Int @id @default(autoincrement())
+  bundleProductId    Int
+  componentProductId Int
+  quantity           Int
+
+  @@unique([bundleProductId, componentProductId])
+}
+
+model PurchaseOrder {
+  id          Int      @id @default(autoincrement())
+  companyId   Int
+  warehouseId Int
+  supplierId  Int
+  productId   Int
+  quantity    Int
+  price       Float
+  status      String?
+  createdAt   DateTime @default(now())
+}
